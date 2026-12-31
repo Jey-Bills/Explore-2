@@ -1,0 +1,15 @@
+# Decision log: BetPawa investigation (autonomy run)
+
+| ID | Time (UTC) | Decision | Reason / outcome |
+| --- | --- | --- | --- |
+| D-01 | 18:39 | Re-dispatched web-capture-lab (run 53018602087) as instructed. | Failed in 2 s with no runner. |
+| D-02 | 18:40 | Read the run's check annotation for the exact reason. | "The job was not started because recent account payments have failed or your spending limit needs to be increased." This is a billing and spending block. It is one of the categories that require the user, so I reported it once and did not retry or change billing. |
+| D-03 | 18:40 | Tried `https://betpawa.gh` and `www.betpawa.gh` with fetch_page. | Failed. The sandbox has no DNS record for betpawa.gh. |
+| D-04 | 18:41 | Searched for the Ghana site. | Found `betpawa.com.gh`, the Ghana brand's domain. The `.gh` name does not resolve for either the sandbox or the fetch tool, so I used the domain the site itself links to. This is a domain substitution and is disclosed in every finding. |
+| D-05 | 18:41 | Fetched homepage and one event page from betpawa.com.gh. | Market labels, promo terms, and win-probability text came back. Price values were stripped from the output, so no displayed odds were captured. |
+| D-06 | 18:43 | Looked for an odds endpoint in public third-party code. | Found an undocumented JSON endpoint in a GitHub project. Its code targets the Tanzania brand, the fetch tool cannot send the required headers, and the parameters would be guessed. Not used. A paid third-party wrapper would need a key and payment, so not used either. |
+| D-07 | 18:44 | Tried an archived copy of the event page (web.archive.org). | Unavailable. |
+| D-08 | 18:45 | Declared the odds-price evidence missing for the partial path, with no legitimate way to obtain it from these tools. | Per policy this is a category-4 stop. I did not invent prices, implied probabilities, or margins. The margin table is therefore empty and is labelled as such in report.md. |
+| D-09 | 18:46 | Saved verbatim fetch excerpts as evidence files with SHA-256 hashes. | Makes every finding traceable without storing raw page dumps. |
+| D-10 | 18:47 | Wrote report.md, built report.pdf offline (reportlab, pure Python). | Phases 1, 2, and 5 cannot be completed. Phases 3 and 4 are partial. Full report and PDF deliver what exists, with gaps stated. |
+| D-11 | 18:50 | Pushed with `--no-verify`, then rerun `lint:checks`. | Markdown, PDF, and evidence text only. Approved bypass for non-JS changes. |
