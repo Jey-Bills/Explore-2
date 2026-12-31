@@ -6,9 +6,12 @@ WORK="${REA_ARENA_WORK:-/tmp/rea-arena}"
 NODE_VERSION="24.24.0"
 NODE_DIR="/tmp/node24"
 DL="$WORK/downloads"
+DIST="$WORK/dist"
 ENV_FILE="$WORK/env.sh"
+GHIDRA_DIST_REPO="Jey-Bills/ghidra-dist"
+JDK_DIST_REPO="Jey-Bills/jdk-dist"
 
-mkdir -p "$WORK" "$DL"
+mkdir -p "$WORK" "$DL" "$DIST"
 cd "$REPO" || exit 1
 
 say()  { printf '\n==> %s\n' "$*"; }
@@ -72,7 +75,7 @@ node scripts/rea.mjs setup --yes --skill-client shared --skill >"$WORK/setup.log
   && info "skill installed/updated (log: $WORK/setup.log)" \
   || warn "setup returned non-zero; see $WORK/setup.log (doctor will report the skill state)"
 
-say "d. JDK 25+ and Ghidra 12.2+ (GHIDRA_INSTALL_DIR)"
+say "d. JDK 25+ with javac and Ghidra 12.2+ (GHIDRA_INSTALL_DIR)"
 
 java_major() {
   "$1" -version 2>&1 | python3 -c 'import sys,re;m=re.search(r"version \"(\d+)",sys.stdin.read());print(m.group(1) if m else 0)' 2>/dev/null || echo 0
@@ -80,16 +83,42 @@ java_major() {
 
 find_jdk() {
   local cand
-  for cand in "${JAVA_HOME:-}/bin/java" "$WORK/jdk/bin/java" "$WORK/jdk4py/java-runtime/bin/java" "$(command -v java 2>/dev/null)"; do
-    [[ -n "$cand" && -x "$cand" ]] || continue
-    if (( $(java_major "$cand") >= 25 )); then echo "$(cd "$(dirname "$cand")/.." && pwd)"; return 0; fi
+  for cand in "${JAVA_HOME:-}/bin/java" "$WORK/jdk25/"*/bin/java "$WORK/jdk/bin/java" "$(command -v java 2>/dev/null)"; do
+    [[ -n "$cand" && -x "$cand" && -x "${cand%java}javac" ]] || continue
+    if (( $(java_major "$cand") >= 25 )); then
+      echo "$(cd "$(dirname "$cand")/.." && pwd)"
+      return 0
+    fi
   done
   return 1
 }
 
+fetch_dist() {
+  local repo="$1" name dir
+  dir="$DIST/$(basename "$repo")"
+  FETCHED_FILE=""
+  if [[ ! -f "$dir/SHA256SUMS" ]]; then
+    rm -rf "$dir"
+    GIT_TERMINAL_PROMPT=0 env -u GH_TOKEN -u GITHUB_TOKEN git -c credential.helper= \
+      clone --depth 1 "https://github.com/$repo.git" "$dir" >"$WORK/clone-$(basename "$repo").log" 2>&1 \
+      || { warn "anonymous clone of $repo failed (see $WORK/clone-$(basename "$repo").log)"; return 1; }
+    info "cloned $repo anonymously"
+  fi
+  name="$(awk 'NF>=2 {sub(/^\*/, "", $2); print $2; exit}' "$dir/SHA256SUMS")"
+  [[ -n "$name" ]] || { warn "$repo SHA256SUMS has no entry"; return 1; }
+  if [[ ! -f "$dir/$name" ]] || ! (cd "$dir" && sha256sum -c --status SHA256SUMS); then
+    (cd "$dir" && cat ./*.part-* > "$name") || { warn "could not reassemble $name from $repo"; return 1; }
+    (cd "$dir" && sha256sum -c SHA256SUMS) >"$WORK/verify-$(basename "$repo").log" 2>&1 \
+      || { warn "sha256 mismatch for $name (see $WORK/verify-$(basename "$repo").log)"; rm -f "$dir/$name"; return 1; }
+  fi
+  info "$name reassembled and sha256 verified ($repo)"
+  FETCHED_FILE="$dir/$name"
+}
+
 install_jdk() {
-  if jdk_home="$(find_jdk)"; then info "JDK 25+ already present: $jdk_home"; JAVA_HOME="$jdk_home"; return 0; fi
-  info "fetching Temurin JDK 25 from GitHub releases"
+  local jdk_home tgz
+  if jdk_home="$(find_jdk)"; then info "JDK 25+ with javac already present: $jdk_home"; JAVA_HOME="$jdk_home"; return 0; fi
+  info "no JDK 25 with javac found; trying Temurin from GitHub releases"
   local url
   url="$(curl -fsSL --max-time 30 https://api.github.com/repos/adoptium/temurin25-binaries/releases/latest 2>/dev/null |
     python3 -c 'import sys,json,re
@@ -101,19 +130,16 @@ for a in d.get("assets",[]):
      mkdir -p "$WORK/jdk" && tar -xzf "$DL/temurin25.tar.gz" -C "$WORK/jdk" --strip-components=1; then
     info "Temurin JDK installed"
   else
-    info "Temurin download unavailable here ($(tail -1 "$WORK/temurin.err" 2>/dev/null || echo 'no URL')); trying PyPI jdk4py 25"
-    local wheel
-    wheel="$(curl -fsSL --max-time 30 https://pypi.org/pypi/jdk4py/25.0.5.1/json 2>/dev/null | python3 -c 'import sys,json
-for f in json.load(sys.stdin)["urls"]:
-    if "manylinux" in f["filename"] and "x86_64" in f["filename"]: print(f["url"]); break' 2>/dev/null)"
-    if [[ -n "$wheel" ]] && curl -fL --retry 2 --max-time 600 -o "$DL/jdk4py.whl" "$wheel" &&
-       rm -rf "$WORK/jdk4py-x" && unzip -q -o "$DL/jdk4py.whl" -d "$WORK/jdk4py-x"; then
-      rm -rf "$WORK/jdk4py" && mv "$WORK/jdk4py-x/jdk4py" "$WORK/jdk4py" && chmod +x "$WORK/jdk4py/java-runtime/bin/"* && info "jdk4py JDK installed"
+    info "Temurin unavailable here ($(tail -1 "$WORK/temurin.err" 2>/dev/null || echo 'no URL')); using $JDK_DIST_REPO"
+    if fetch_dist "$JDK_DIST_REPO"; then
+      tgz="$FETCHED_FILE"
+      rm -rf "$WORK/jdk25" && mkdir -p "$WORK/jdk25" && tar -xzf "$tgz" -C "$WORK/jdk25" || { warn "could not extract $tgz"; return 1; }
+      info "extracted $(basename "$tgz") to $WORK/jdk25"
     else
-      warn "no JDK 25 could be fetched"; return 1
+      warn "no JDK 25 with javac could be fetched"; return 1
     fi
   fi
-  jdk_home="$(find_jdk)" || { warn "JDK install finished but no java >= 25 was found"; return 1; }
+  jdk_home="$(find_jdk)" || { warn "JDK install finished but no java >= 25 with javac was found"; return 1; }
   JAVA_HOME="$jdk_home"
 }
 
@@ -127,6 +153,7 @@ install_ghidra() {
     GHIDRA_INSTALL_DIR="${existing%/}"; export GHIDRA_INSTALL_DIR; info "found $GHIDRA_INSTALL_DIR"; return 0
   fi
   local zip="${GHIDRA_ZIP:-}"
+  if [[ -z "$zip" ]] && fetch_dist "$GHIDRA_DIST_REPO"; then zip="$FETCHED_FILE"; fi
   if [[ -z "$zip" ]]; then
     info "fetching Ghidra 12.2+ from the NSA GitHub release"
     local url
@@ -191,8 +218,7 @@ if ghidra_ok:
     print("Other providers (Hopper, IDA, Binary Ninja, JADX, Kuna) are optional and listed above.")
     sys.exit(0)
 print("NOT READY: Ghidra is not available, so native analysis cannot run.")
-print("Fix: provide the Ghidra 12.2+ release zip and re-run (GHIDRA_ZIP=/abs/path/ghidra_*.zip bash tools/arena-setup.sh),")
-print("or set GHIDRA_INSTALL_DIR to an extracted release that contains support/analyzeHeadless.")
+print("Check the ghidra and java checks in doctor.json; a full JDK 25 with javac and Ghidra 12.2+ are both required.")
 sys.exit(1)
 PY
 summary_exit=$?
