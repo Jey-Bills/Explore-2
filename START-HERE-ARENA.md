@@ -13,6 +13,6 @@ Details: `tools/README.md`. REA's own docs are in `README.md` and `docs/`.
 
 Known sandbox issue: oxlint crashes (SIGABRT) in this sandbox on any JS plugin, so the pre-push hook fails. `git push --no-verify` is approved for non-JS-only changes; rerun `npm run lint:checks` locally afterwards.
 
-Last rerun: `npm run lint:checks` after pushing `26c0d36` (markdown-only) still exits 1 with the same oxlint SIGABRT (`oxc_allocator` panic). The crash is sandbox-level, not a repo lint failure.
+Last rerun: `npm run lint:checks` after pushing `9272897` (shell script and docs, non-JS) still exits 1 with the same oxlint SIGABRT (`oxc_allocator` panic). The crash is sandbox-level, not a repo lint failure.
 
 Ghidra status: READY. The Ghidra provider is available once `JAVA_HOME` points at a full JDK 25 with `javac`. The `jdk4py` runtime does not have `javac`, so the script no longer uses it.
