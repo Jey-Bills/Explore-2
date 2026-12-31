@@ -26,3 +26,9 @@ Scope: public pages only. No login, no bets. Session tokens, cookies, and person
 - Conflict noted (EV-P-003 vs EV-P-001): Win Bonus shown as 1250% on the site; a third-party review says Ghana is capped at 500%. Unresolved.
 - Phases 1, 2, 5: not answered. Phases 3, 4: partial.
 - Full report: reports/betpawa/report.md and report.pdf (built offline with reportlab). Decision log: reports/betpawa/decision-log.md.
+
+## Checkpoint: capture move blocked (no new evidence)
+
+- Actions budget was exhausted (per account budget). Public `Jey-Bills/web-capture-lab` is now public, but the sandbox token has no write access to it (HTTP 403 on push and on the contents API).
+- Needs one of: grant the token write access to `Jey-Bills/web-capture-lab`, or push the prepared files (`.github/workflows/web-capture-lab.yml`, `tools/web-capture/capture.py`, `tools/web-capture/curl_scrape.py`, `tools/web-capture/README.md`) to its `main`. Then the capture can be dispatched there.
+- No capture has run. Phases 1, 2, 4, 5 remain unanswered. Phase 3 and the bonus-cap conflict remain as in report.md.
