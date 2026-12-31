@@ -38,39 +38,51 @@ be fetched directly. Two things follow:
 - **JDK:** `arena-setup.sh` falls back to the JDK 25 wheel on PyPI (`jdk4py` 25.0.5.1).
   It is a real Linux x86_64 JDK 25 runtime (`java`, `jcmd`, `jfr`, and the modules
   REA needs). No action is needed.
-- **Ghidra:** the approved route is a split-chunks repo, `github.com/Jey-Bills/ghidra-dist`.
-  Chunks are reassembled with `cat`, then checked against `SHA256SUMS`. The
-  reassembled zip is then passed to the script with `GHIDRA_ZIP`.
+- **Ghidra:** the approved route is the public split-chunks repo
+  `github.com/Jey-Bills/ghidra-dist`. It is public and clones anonymously over
+  HTTPS (`GIT_TERMINAL_PROMPT=0 git -c credential.helper= clone ...`). Chunks are
+  reassembled with `cat`, then checked against `SHA256SUMS`. The reassembled zip
+  is passed to the script with `GHIDRA_ZIP`.
 
-  > **Status:** `Jey-Bills/ghidra-dist` **does not exist yet** (checked: GitHub
-  > returns "Could not resolve to a Repository"). Until someone publishes the
-  > chunks, step d cannot find Ghidra and doctor stays NOT READY.
+  > **Status (verified):** the repo exists and is public. The reassembled zip
+  > verifies (`sha256sum -c SHA256SUMS` gives OK, expected hash
+  > `2c2cd776db3c1f6a097ba418…`). Ghidra 12.2 unpacks and passes doctor's
+  > configuration, platform, architecture, installation, version, headless, and
+  > native-decompiler checks. The Ghidra provider is still **not available**,
+  > because doctor's Java check needs a full JDK 25 that includes `javac`, and
+  > the PyPI `jdk4py` runtime has none (see the JDK note below).
 
-Expected layout of the repo:
+Layout of the repo (verified):
 
 ```
 ghidra-dist/
-  ghidra_12.2_PUBLIC_20261016.zip.part-00   # 90 MB chunks (split -b 90M -d -a 2)
-  ghidra_12.2_PUBLIC_20261016.zip.part-01
-  ...
-  SHA256SUMS                                # sha256 of each part AND of the full zip
+  ghidra.zip.part-00 ... ghidra.zip.part-06   # 90 MB chunks; last part 3.3 MB
+  SHA256SUMS                                  # sha256 of the full zip, named ghidra_12.2_PUBLIC_20261016.zip
 ```
 
 Delivery commands (run in the sandbox):
 
 ```bash
-git clone --depth 1 https://github.com/Jey-Bills/ghidra-dist.git /tmp/ghidra-dist
+GIT_TERMINAL_PROMPT=0 git -c credential.helper= clone --depth 1 \
+  https://github.com/Jey-Bills/ghidra-dist.git /tmp/ghidra-dist
 cd /tmp/ghidra-dist
-cat ghidra_12.2_PUBLIC_20261016.zip.part-* > ghidra_12.2_PUBLIC_20261016.zip
-sha256sum -c SHA256SUMS                     # every line must say OK
+cat ghidra.zip.part-* > ghidra_12.2_PUBLIC_20261016.zip
+sha256sum -c SHA256SUMS                     # must print: ghidra_12.2_PUBLIC_20261016.zip: OK
 cd /home/user/Explore-2
 GHIDRA_ZIP=/tmp/ghidra-dist/ghidra_12.2_PUBLIC_20261016.zip bash tools/arena-setup.sh
 ```
 
 Reassemble in the directory that holds `SHA256SUMS`, because `sha256sum -c`
-reads file names relative to the current directory. Chunk size is 90 MB:
-under GitHub's 100 MB hard limit, above its 50 MB recommendation (it warns but
-accepts the push).
+reads file names relative to the current directory. Verified timings: anonymous
+shallow clone 11.8 s, reassembly 2.2 s, checksum 3.2 s. The reassembled zip is
+569,712,708 bytes, which matches the GitHub release asset size.
+
+**JDK note (verified):** doctor's Java check classifies a JDK by whether
+`$JAVA_HOME/bin/javac` exists. The `jdk4py` wheel is a jlinked runtime without
+`javac` or `jdk.compiler`, so Ghidra reports `unsupported_version` ("runtime
+only"). A full JDK 25 must be delivered the same way as Ghidra (chunks plus
+`SHA256SUMS`), then exported as `JAVA_HOME`. The native lane is blocked until
+that happens: `rea inspect <binary>` returns `provider_unavailable`.
 
 ### Measured: delivery path without Ghidra
 
@@ -130,7 +142,7 @@ before installing any of them.
 ## Known limits in the sandbox this was built in
 
 - **Node:** the sandbox's Node is 22.22.3, below `engines` (`^22.23.4`). `.npmrc` sets `engine-strict=true`, so `npm ci` refuses to run on it. The script installs Node 24.24.0 to avoid this.
-- **GitHub release assets are blocked.** Any release download redirects to `release-assets.githubusercontent.com`, which fails TLS. This blocks Temurin and Ghidra direct downloads. The JDK falls back to PyPI; Ghidra needs `ghidra-dist` or `GHIDRA_ZIP`.
+- **GitHub release assets are blocked.** Any release download redirects to `release-assets.githubusercontent.com`, which fails TLS. This blocks Temurin and Ghidra direct downloads. Ghidra comes from the public `ghidra-dist` repo via `GHIDRA_ZIP`. The JDK falls back to the PyPI `jdk4py` runtime, which lacks `javac`, so the Ghidra provider stays unavailable until a full JDK 25 is delivered.
 - **No repo creation or deletion.** The Arena GitHub token gets HTTP 403 (`Resource not accessible by integration`) on `POST user/repos` and cannot delete repos. Scratch tests must use a branch of an existing repo, and the branch must be deleted afterward.
 - **oxlint crashes in this sandbox.** `oxlint` aborts with `SIGABRT` (`oxc_allocator` `fixed_size.rs:112`) on any JS plugin, even an empty one. Cause: `vm.overcommit_memory=0` with 3.9 GB RAM and no swap, so the allocator's 4 GB mapping is refused (verified with a direct `mmap` test). This blocks the pre-push hook (`lint:checks`) for every push, including deletes. For non-JS-only changes, `git push --no-verify` is the approved bypass. Rerun `npm run lint:checks` on a machine with more memory afterwards.
 - **Ghidra packages on npm and PyPI** are small wrappers. Packages that claim to "provision Ghidra" (`pi-ghidra`, `dsh-plugin-rea`, `@eyeauras/insight-cli`) do not ship a Ghidra distribution; they download it at run time from the same blocked hosts.
