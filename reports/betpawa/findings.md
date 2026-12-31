@@ -17,3 +17,12 @@ Scope: public pages only. No login, no bets. Session tokens, cookies, and person
 - Sandbox fallback is also impossible: `www.betpawa.gh` has no DNS record from the sandbox and returns HTTP 000 to curl. The curl bundle scrape therefore cannot run locally.
 - No captured data exists. Nothing in this file is a finding about BetPawa.
 - To unblock: enable Actions and check runner or minutes availability for this private repo, or supply a browser-exported HAR plus page HTML and scripts with SHA-256 hashes.
+
+## Autonomy run: partial results (checkpoint)
+
+- Capture re-dispatched (run 53018602087): failed, no runner. Exact reason from the check annotation: account payments failed or spending limit needs increasing. Billing block, needs the account owner.
+- Partial path: betpawa.com.gh homepage and one event page fetched. Market labels and promo terms captured (EV-P-001, EV-P-002). Displayed prices are NOT in the retrieved text.
+- Odds, implied probability sums, and margins: NOT computed. No prices were available. Margin table in report.md is intentionally empty.
+- Conflict noted (EV-P-003 vs EV-P-001): Win Bonus shown as 1250% on the site; a third-party review says Ghana is capped at 500%. Unresolved.
+- Phases 1, 2, 5: not answered. Phases 3, 4: partial.
+- Full report: reports/betpawa/report.md and report.pdf (built offline with reportlab). Decision log: reports/betpawa/decision-log.md.
