@@ -16,3 +16,13 @@ Known sandbox issue: oxlint crashes (SIGABRT) in this sandbox on any JS plugin, 
 Last rerun: `npm run lint:checks` after pushing the betpawa report commit (Markdown and PDF only) exits 1 with the same oxlint SIGABRT (`oxc_allocator` panic). The crash is sandbox-level, not a repo lint failure.
 
 Ghidra status: READY. The Ghidra provider is available once `JAVA_HOME` points at a full JDK 25 with `javac`. The `jdk4py` runtime does not have `javac`, so the script no longer uses it.
+
+## Where things live (filing architecture)
+
+- **Explore-2 = motherboard.** REA machinery, tools, and docs only. It never holds case files. Current `reports/betpawa/` is pending migration (see below).
+- **lab-cases = filing cabinet.** All investigation reports, findings, and decision logs, one folder per case: `lab-cases/<case-name>/`. Start at its `README.md`.
+- **web-capture-lab = camera room.** The capture pipeline and the `captures` branch (evidence recordings).
+- **ghidra-dist / jdk-dist = supply closets.** Fetched automatically by `tools/arena-setup.sh`.
+- Future sessions borrow machinery from here, write reports to lab-cases, and captures to web-capture-lab. Heavy equipment (Ghidra, JDK, Node, `node_modules`) is assembled per session in `/tmp` and is never committed.
+
+Migration status: `reports/betpawa/` has NOT yet moved to `Jey-Bills/lab-cases/betpawa/`. The sandbox token gets HTTP 403 on writes to lab-cases, so the copy and the pointer swap are pending. Do not delete `reports/betpawa/` until the copy is verified in lab-cases.

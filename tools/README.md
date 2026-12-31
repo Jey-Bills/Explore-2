@@ -164,3 +164,16 @@ Last run: evidence ID `ev_43d574b7fe6baa470c90a23491ed4e658a75f6a7a543b09b9d5658
 - **oxlint crashes in this sandbox.** `oxlint` aborts with `SIGABRT` (`oxc_allocator` `fixed_size.rs:112`) on any JS plugin, even an empty one. Cause: `vm.overcommit_memory=0` with 3.9 GB RAM and no swap, so the allocator's 4 GB mapping is refused (verified with a direct `mmap` test). This blocks the pre-push hook (`lint:checks`) for every push, including deletes. For non-JS-only changes, `git push --no-verify` is the approved bypass. Rerun `npm run lint:checks` on a machine with more memory afterwards.
 - **Ghidra packages on npm and PyPI** are small wrappers. Packages that claim to "provision Ghidra" (`pi-ghidra`, `dsh-plugin-rea`, `@eyeauras/insight-cli`) do not ship a Ghidra distribution; they download it at run time from the same blocked hosts.
 - **Ghidra 12.2 known defect** (from the provider's own limitations): `ghidra-9996` can emit incorrect decompiler output for clang -O0 switches. It clears in 12.2.1. Does not affect the overview pass above.
+
+## Filing architecture
+
+Explore-2 is the motherboard: REA machinery, tools, and docs only. Case files do not live here.
+
+| Repo | Role | Holds |
+| --- | --- | --- |
+| `Jey-Bills/Explore-2` | motherboard | tools, docs, REA setup |
+| `Jey-Bills/lab-cases` | filing cabinet | one folder per case, with reports, findings, and decision logs |
+| `Jey-Bills/web-capture-lab` | camera room | capture pipeline and the `captures` branch |
+| `Jey-Bills/ghidra-dist`, `Jey-Bills/jdk-dist` | supply closets | fetched by `arena-setup.sh`, never edited by hand |
+
+Heavy equipment (Ghidra, JDK, Node, `node_modules`) is assembled per session under `/tmp` and never committed.
