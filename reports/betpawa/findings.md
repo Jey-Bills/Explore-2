@@ -32,3 +32,9 @@ Scope: public pages only. No login, no bets. Session tokens, cookies, and person
 - Actions budget was exhausted (per account budget). Public `Jey-Bills/web-capture-lab` is now public, but the sandbox token has no write access to it (HTTP 403 on push and on the contents API).
 - Needs one of: grant the token write access to `Jey-Bills/web-capture-lab`, or push the prepared files (`.github/workflows/web-capture-lab.yml`, `tools/web-capture/capture.py`, `tools/web-capture/curl_scrape.py`, `tools/web-capture/README.md`) to its `main`. Then the capture can be dispatched there.
 - No capture has run. Phases 1, 2, 4, 5 remain unanswered. Phase 3 and the bonus-cap conflict remain as in report.md.
+
+## Final status of this run
+
+- Phase 3 (published rules) and the bonus-cap conflict: resolved from the operator's page (EV-P-004). The per-leg formula is not published.
+- Phases 1, 2, 4, 5: not answered. Capture blocked by access controls; odds prices absent from fetchable text.
+- Report: reports/betpawa/report.md and report.pdf (PDF built offline with reportlab).
