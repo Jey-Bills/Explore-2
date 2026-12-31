@@ -1,43 +1,43 @@
 # BetPawa Ghana: odds and payout transparency. Partial investigation report
 
-Status: **PARTIAL. Most phases are blocked.** Read this before anything else.
+Status: **PARTIAL.** The bonus terms are now answered from the operator's own page. The odds phases are still blocked.
 Prepared: 2026-12-31 (UTC). Scope: public pages only. No login, no bets, no payments.
 Privacy: no session tokens, cookies, or personal identifiers were collected or are reproduced here.
 
 ## Executive summary
 
-We could not produce the evidence this investigation was designed around. The full browser capture never ran. Its GitHub Actions jobs were refused before starting, with the reason "recent account payments have failed or your spending limit needs to be increased". That is a billing block on the repository's account, and resolving it needs the account owner. Without the capture, the fallback routes gave us page text but no displayed prices.
+The one question we can now answer is the Win Bonus rule. BetPawa's own Ghana Win Bonus page says the bonus is calculated per bet slip, reaches 1250% at 60 legs, and needs at least 1.20 odds per selection. A third-party review's "500% cap" claim is not supported by that page, so we treat the conflict as resolved in favour of the operator's page. The formula per leg is not published, so the exact payout cannot be recomputed from public material.
 
-What we do have is limited. The Ghana site shows market names and promotional terms, but the text we could retrieve does not include the price numbers. So we cannot compare what the site's API returns with what it displays, we cannot compute implied probabilities, and we cannot measure a house margin. We also cannot say how payouts are calculated, whether odds moved during the observation, or which third parties receive data.
-
-The one substantive finding is a conflict about the Win Bonus cap. The Ghana homepage advertises a "1250% Win Bonus". A third-party review dated July 2026 says the cap for Ghana is 500%. We could not verify either claim against BetPawa's terms.
+The rest of the investigation is still blocked. Automated browser capture could not run. The GitHub Actions budget is exhausted on the private repo, and the sandbox token cannot write to the public `web-capture-lab` repo. Public page text from the fetch tool contains market names and rules but no price values. So we cannot compare API and displayed odds, compute implied probabilities or margins, map the bet-slip calculation in the bundles, list third-party data flows, or measure odds movement.
 
 Nothing in this report supports a conclusion about odds manipulation.
 
 ## Evidence index
 
-| Evidence ID | What it is | Retrieved (UTC) | Method | Status | SHA-256 |
+| Evidence ID | What it is | Retrieved (UTC) | Method | Status | SHA-256 (prefix) |
 | --- | --- | --- | --- | --- | --- |
 | EV-P-001 | betpawa.com.gh homepage excerpts | 2026-12-31 ~18:41 | fetch_page (rendered text) | PARTIAL, no prices | `493e3f0f…d920` |
-| EV-P-002 | Event page, Millwall vs Wolverhampton (kick-off 12:30 Fri 01/01) | 2026-12-31 ~18:42 | fetch_page | PARTIAL, no prices | `d46fc22d…b357` |
-| EV-P-003 | Third-party review of the Ghana Win Bonus | 2026-12-31 ~18:43 | web search snippet | third-party claim | `ab65b649…9249` |
-| EV-CAP-001 | Failed browser capture, run 53018602087 (and 53016338781, 53016461624) | 2026-12-31 18:23–18:40 | GitHub Actions | BLOCKED, billing | n/a |
+| EV-P-002 | Event page, Millwall vs Wolverhampton | 2026-12-31 ~18:42 | fetch_page | PARTIAL, no prices | `d46fc22d…b357` |
+| EV-P-003 | Third-party review of the Ghana Win Bonus | 2026-12-31 ~18:43 | web search snippet | third-party, contradicted by EV-P-004 | `ab65b649…9249` |
+| EV-P-004 | Operator's Win Bonus rules page (betpawa.com.gh/win-bonus) | 2026-12-31 ~19:12 | fetch_page | official, rules summary | `0b1d57df…bbe4` |
+| EV-CAP-001 | Failed browser capture attempts (Explore-2 Actions, runs 53016338781, 53016461624, 53018602087) | 2026-12-31 18:23–18:40 | GitHub Actions | BLOCKED: spending budget | n/a |
+| EV-CAP-002 | Write attempts to Jey-Bills/web-capture-lab | 2026-12-31 ~18:50–19:05 | git push, contents API | BLOCKED: token has no write access (HTTP 403) | n/a |
 
-Hashes are of the saved excerpt files in `reports/betpawa/evidence/`. The full list is in `evidence/SHA256SUMS.txt`. The excerpts are verbatim copies of tool output, not raw HTML. Domain note: the requested host `betpawa.gh` has no DNS record for either the sandbox or the fetch tool, so all page evidence comes from `betpawa.com.gh`, which the search results identify as the Ghana site.
+Hashes are for the excerpt files in `reports/betpawa/evidence/`, listed in `SHA256SUMS.txt`. The excerpts are verbatim copies of tool output, not raw HTML. Domain note: the requested host `betpawa.gh` has no DNS record for either the sandbox or the fetch tool, so all page evidence comes from `betpawa.com.gh`, which the site and search results identify as the Ghana site. The retrieval times are approximate.
 
 ## Findings by phase
 
-### Phase 1: Odds transparency (API values vs displayed values). PARTIAL / NOT ANSWERED
+### Phase 1: Odds transparency (API vs displayed). NOT ANSWERED
 
-- **Not answered.** The API response is not captured, and the displayed prices are not in the retrieved text. So no comparison is possible, including whether displayed numbers are rounded or truncated.
-- What we can state: the event page and homepage show market names and selection labels ("1X2 | Full Time", "1 / X / 2", "Over 2.5", "1X", "Yes/No") with no numbers beside them (EV-P-001, EV-P-002).
-- Limitation: the fetch tool's text converter may remove numbers rendered in price elements. That would explain the missing prices, but we cannot confirm it from here.
+- The API response was not captured, and the displayed prices are not in the retrieved text. A comparison is not possible, so we cannot say whether displayed numbers are rounded or truncated.
+- What we can state: pages show market names and selection labels ("1X2 | Full Time", "1 / X / 2", "Over 2.5", "1X", "Yes/No") with no numbers beside them (EV-P-001, EV-P-002).
+- Caveat: the fetch tool's text converter may drop numbers in price elements. We cannot confirm that from here.
 
-### Phase 2: Where the numbers are born; implied probability and margin. BLOCKED
+### Phase 2: Pre-fetched vs computed odds; implied probability and margin. NOT ANSWERED
 
-- Whether odds are delivered pre-fetched or computed in the browser: **not determined**. The bundle that would show this was never retrieved.
-- Implied probability sums and house margin: **not computed**. No displayed odds were available to compute them from. See the table below.
-- The event page shows a "Win Probability" block with percentages (EV-P-002). We do not state which percentage belongs to which outcome, because the text sequence is ambiguous. We do not sum these figures, since they are not odds and the mapping is unknown.
+- Whether odds are pre-fetched or computed in the browser: not determined. The bundle that would show this was not retrieved.
+- Implied probability sums and house margin: not computed, because no displayed odds exist in our evidence.
+- The event page shows a "Win Probability" block (EV-P-002). We don't map its percentages to outcomes, because the text order is ambiguous, and we don't sum them, since they are not odds.
 
 **Margin table (Phase 2). Intentionally empty.**
 
@@ -49,43 +49,54 @@ Hashes are of the saved excerpt files in `reports/betpawa/evidence/`. The full l
 | Double chance | 1X / 12 / X2 | not captured | not computed | not computed | EV-P-002 |
 | Any further market | n/a | not captured | not computed | not computed | n/a |
 
-The margin formula is sum(1/odds) minus 1 across the selections of one market. It is listed so the table can be filled in once prices exist. The table is not filled in with numbers, because none were captured.
+The margin formula is sum(1/odds) minus 1 across the selections of one market. It's here so the table can be filled once prices exist. We haven't filled it with numbers, because none were captured.
 
-### Phase 3: Bet slip and payout math. PARTIAL
+### Phase 3: Bet slip and payout math. PARTIALLY ANSWERED (published rules only)
 
-- Not determined: what is sent when picks are added, and whether "potential win" and bonuses are computed in the browser or fetched from the server. No bundle was retrieved, and the bet slip was not operated, which is correct under the no-bets rule.
-- Promotional terms as displayed: "1250% Win Bonus" and "50% Casino Cashback" appear on the Ghana homepage (EV-P-001).
-- Conflict: a third-party review (EV-P-003) says the Ghana Win Bonus is "capped at 500%" and that higher caps apply in other markets. Our retrieved text does not show the cap or the bonus formula. We report the conflict and do not resolve it.
+What the operator publishes (EV-P-004):
+- The Win Bonus is "calculated per bet with no fixed tables" and "calculated on each bet slip". The bonus grows with the number of legs, up to 1250% at 60 legs.
+- Eligibility: multi-bets only (2+ legs), minimum 1.20 odds per selection, no minimum stake, all sports and markets.
+- Payout: the bonus is added on top of normal winnings. The page's example: a slip that wins 100 GHS with a 50% bonus pays 150 GHS.
+- The page says the bonus percentage and value are shown as you build the slip.
 
-### Phase 4: Third-party data collection. NOT COMPLETED
+What is not answered:
+- The per-leg formula that maps legs and odds to a bonus percentage. The page says no fixed tables and gives only the endpoints (0 legs gives none, 60 legs gives 1250%). Anything in between cannot be stated from published material.
+- What is sent to the server when picks are added, and whether the bonus is computed in the browser or on the server. No bundle was retrieved.
 
-- The request-level data flows were not captured. The HAR was never produced, so we cannot name any tracker, ad, or analytics endpoint or what it receives.
-- The only domain evidence is that the page's links and images in the retrieved text point to `betpawa.com.gh`. That says nothing about requests made by scripts.
+**Bonus-cap conflict: resolved.**
+- EV-P-003 (third-party review, July 2026) says the Ghana Win Bonus is "capped at 500%" and that other markets reach 1000–1250%.
+- EV-P-004 (the operator's own page) says 1250% at 60 legs for Ghana, and states no 500% cap.
+- We resolve this in favour of the operator's page, because it is the primary source. The review is third-party and does not cite its source. Our finding is that the 500% figure is not supported by BetPawa's published rules. The page is a rules summary, not the full terms and conditions, so a cap in the full T&Cs cannot be ruled out. We haven't checked those terms.
 
-### Phase 5: Odds movement during observation. NOT COMPLETED
+Other displayed promotions: "50% Casino Cashback" appears on the homepage (EV-P-001). We have not checked its terms.
 
-- No time series of prices was obtained, so no odds movement can be quantified.
-- The planned repeat fetches were not run. Their output would have had no prices to compare, so we did not generate extra text.
+### Phase 4: Third-party data collection. NOT ANSWERED
+
+- Request-level data flows were not captured. No HAR was produced, so we cannot name any tracker, ad, or analytics endpoint or what it receives.
+- The only domain evidence: the links and images in the retrieved text point to `betpawa.com.gh`. That says nothing about requests made by scripts.
+
+### Phase 5: Odds movement during observation. NOT ANSWERED
+
+- No price series was obtained, so no odds movement can be measured.
 
 ## What this evidence CANNOT show
 
-- **Server-side odds computation is out of reach.** Even a complete browser capture would show only what the browser received. How BetPawa's servers set prices, and what inputs they use, cannot be seen from outside.
+- **Server-side odds computation is out of reach.** Even a complete browser capture only shows what the browser received. How BetPawa sets prices, and from what inputs, cannot be seen from outside.
 - **No conclusion about intentional manipulation is possible** from this data. No prices were captured, so there is nothing to test for manipulation. Even complete data could not show intent.
 - **No margin figures exist** in this report, because no displayed odds were captured.
-- **Nothing about payouts is verified.** The bonus cap conflict is unresolved, and no bet-slip calculation was observed.
+- **The bonus formula between 0 and 60 legs is not established.** Only the endpoints are published, and the full T&Cs were not checked.
 - **Nothing about data sharing is established**, because no request-level capture exists.
 - **Domain substitution.** All page evidence is from `betpawa.com.gh`, not the requested `betpawa.gh`. The `.gh` host did not resolve from either tool.
-- **The fetch tool's text is not the page.** It is converted text. Missing numbers may be a conversion artifact, not a site property. That is unverified.
+- **The fetch tool's text is not the page.** It is converted text, so missing numbers may be a conversion artifact rather than a property of the site. That is unverified.
 
-## Path to completion
+## Why the investigation is incomplete, and what would finish it
 
-A complete run needs one of these:
+Automated capture was blocked by two access controls. The GitHub Actions budget on the private repo is exhausted. The sandbox token has no write access to the public `web-capture-lab` repo. These are account and permission settings, and only the account owner can change them. We did not work around either of them.
 
-1. **Account billing fixed** for the repository (Settings > Billing & plans). Then the existing `web-capture-lab` workflow can run. It captures the HAR, websocket frames, and snapshots, with redaction and SHA-256 manifests, and commits to the `captures` branch. That would complete Phases 1, 2, 4, and 5 and upgrade the Phase 3 findings.
-2. **A browser export from the user's own machine.** A HAR with cookies removed, plus the page HTML and scripts, each with a SHA-256 hash. This would give the same coverage for a single session, and the analysis would be run on those files.
-
-Either one upgrades the PARTIAL items. Nothing in this report needs to be redone.
+Either of these would complete Phases 1, 2, 4, and 5:
+1. **Restore access:** fund or reset the Actions budget, or grant write access to `Jey-Bills/web-capture-lab`. The prepared workflow then runs one capture of `https://www.betpawa.com.gh`, with redaction and SHA-256 manifests, committed to the `captures` branch.
+2. **Provide a browser export** from a machine you control: a HAR with cookies removed, plus page HTML and scripts, each with a SHA-256 hash.
 
 ## Decisions
 
-See `reports/betpawa/decision-log.md` (D-01 to D-11).
+See `reports/betpawa/decision-log.md` (D-01 to D-17).
